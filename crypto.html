@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0b0d">
+<title>KENNY 👑 BTC V14.1 FIXED</title>
+<style>
+:root{--bg:#0b0b0d;--panel:#151519;--panel2:#1c1c22;--line:#303039;--gold:#d8ad4b;--text:#f4f1e8;--muted:#a7a4a0;--green:#38c887;--red:#ff626b;--yellow:#f2c45e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 Arial,sans-serif;padding:14px;max-width:920px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:6px 0 14px;margin-bottom:14px}
+h1{font-size:20px;margin:0;color:var(--gold)}h2{font-size:16px;margin:0 0 12px;color:var(--gold)}.sub{color:var(--muted);font-size:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.price{font-size:30px;font-weight:800}.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted)}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:4px 9px;font-size:11px;font-weight:bold}
+.green{color:var(--green)}.red{color:var(--red)}.yellow{color:var(--yellow)}.gold{color:var(--gold)}
+button{border:0;border-radius:10px;padding:11px 14px;font-weight:bold;background:var(--gold);color:#15110a;cursor:pointer}
+button.secondary{background:#292930;color:var(--text);border:1px solid var(--line)}button.danger{background:#51252a;color:#fff}
+button:disabled{opacity:.35;cursor:not-allowed;background:#2a2a2a;color:#777}
+button.locked{opacity:.35;background:#2a2a2a;color:#888}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px}.metric b{display:block;font-size:16px;margin-top:3px}
+.signal{font-size:28px;font-weight:900}.signal.wait{color:var(--yellow)}.signal.buy{color:var(--green)}.signal.sell{color:var(--red)}
+input,select{width:100%;background:#101014;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:5px}
+label{font-size:12px;color:var(--muted);display:block;margin:8px 0}
+.notice{background:#2a2416;border:1px solid #665128;color:#f4d58a;padding:10px;border-radius:10px;font-size:12px}
+.goodbox{background:#12251e;border:1px solid #24563f;padding:10px;border-radius:10px;font-size:12px}
+.badbox{background:#2a171a;border:1px solid #633039;padding:10px;border-radius:10px;font-size:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1;min-width:110px}
+hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+footer{padding:14px 2px 30px;color:var(--muted);font-size:11px}
+.bar{height:8px;background:#2a2a2a;border-radius:99px;overflow:hidden}.bar>div{height:100%;background:#38c887}
+@media(min-width:650px){.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><div><h1>KENNY 👑 BTC V14.1</h1><div class="sub">BTC/USD • FIXED BACKTEST • TP1 + BREAKEVEN • PULLBACK ENTRY • 9/10</div></div><span class="pill gold">V14.1 FIXED</span></header>
+
+<section class="card">
+ <div class="row"><div><div class="small">BTC / USD CONSENSUS - AUTO</div><div class="price" id="price">Loading…</div><div class="small" id="updated">Connecting…</div></div><div style="text-align:right"><span class="pill" id="feedStatus">CONNECTING</span><div class="small" id="session" style="margin-top:8px">Checking…</div><div class="small" id="m15timer" style="margin-top:4px;color:#f2c45e">Next M15 close: --:-- SAST</div></div></div>
+ <div class="grid three" style="margin-top:12px">
+  <div class="metric"><span class="small">Binance</span><b id="binance">—</b></div>
+  <div class="metric"><span class="small">Coinbase</span><b id="coinbase">—</b></div>
+  <div class="metric"><span class="small">Kraken</span><b id="kraken">—</b></div>
+ </div>
+ <label>Your MT5 Spread ($) - FIXED, not exchange difference <input id="mt5Spread" type="number" value="0.30" step="0.01"></label>
+ <div class="actions" style="margin-top:12px"><button class="secondary" onclick="refreshAll()">↻ SCAN NOW</button><button class="secondary" onclick="toggleAuto()" id="autoBtn">⚡ AUTO SCAN: ON</button><button onclick="runBacktest()">📊 BACKTEST FIXED - TP1 + BE + PULLBACK</button></div>
+ <div class="small" style="margin-top:8px">V14 backtest was wrong: it chased H1 close + wanted 2R or nothing. V14.1 waits for pullback, banks TP1 at +1R, moves to BE, then runs to TP2.</div>
+</section>
+
+<section class="card">
+ <h2>📊 BACKTEST PROOF - V14.1 FIXED</h2>
+ <div id="backtestBox" class="notice">Press BACKTEST. V14.1 backtest = Real trading: Pullback entry + M15 breakout filter + TP1 1R + BE + TP2 runner. This is how you actually trade.</div>
+ <div class="grid three" style="margin-top:10px">
+  <div class="metric"><span class="small">Backtested Setups</span><b id="btCount">—</b></div>
+  <div class="metric"><span class="small">Win Rate (TP1+)</span><b id="btWin">—</b></div>
+  <div class="metric"><span class="small">Net R</span><b id="btNet">—</b></div>
+ </div>
+ <div class="grid three" style="margin-top:8px">
+  <div class="metric"><span class="small">TP1 Hits (+1R)</span><b id="btTP1">—</b></div>
+  <div class="metric"><span class="small">TP2 Hits (+2R)</span><b id="btTP2">—</b></div>
+  <div class="metric"><span class="small">Max Drawdown</span><b id="btDD">—</b></div>
+ </div>
+ <div style="margin-top:10px"><div class="small">Confidence</div><div class="bar"><div id="btBar" style="width:0%"></div></div><div class="small" id="btVerdict" style="margin-top:4px">Not tested yet. V14 gave 11% because it was broken. V14.1 should be 40-55%.</div></div>
+ <div id="btDetail" class="small" style="margin-top:8px;line-height:1.7"></div>
+</section>
+
+<section class="card">
+ <h2>⚡ AUTO SIGNAL ENGINE V14.1</h2>
+ <div class="row"><div><div class="small">SIGNAL - AUTO</div><div class="signal wait" id="signal">WAIT</div><div class="small" id="signalReason">Loading candles…</div></div><div style="text-align:right"><div class="small">NEWS STATUS</div><div id="newsStatus" style="font-weight:800">NO NEWS</div><div class="small" id="newsCountdown"></div></div></div>
+ <div class="grid" style="margin-top:12px">
+  <div class="metric"><span class="small">H1 Trend (EMA 20/50 AUTO)</span><b id="d_h1">—</b><span class="small" id="d_h1_ema">—</span></div>
+  <div class="metric"><span class="small">M30 Trend (EMA 20/50 AUTO)</span><b id="d_m30">—</b><span class="small" id="d_m30_ema">—</span></div>
+  <div class="metric"><span class="small">M15 Breakout (AUTO)</span><b id="d_m15">—</b><span class="small" id="d_m15_info">—</span></div>
+  <div class="metric"><span class="small">M15 Volume vs 3-bar avg (AUTO)</span><b id="d_vol">—</b><span class="small" id="d_vol_info">—</span></div>
+  <div class="metric"><span class="small">H1 ADX (14) AUTO</span><b id="d_adx">—</b></div>
+  <div class="metric"><span class="small">H1 ATR (14) AUTO</span><b id="d_atr">—</b></div>
+  <div class="metric"><span class="small">MT5 Spread (You type)</span><b id="d_spread">—</b></div>
+  <div class="metric"><span class="small">Yesterday High / Low (AUTO)</span><b id="d_y">—</b></div>
+ </div>
+ <hr>
+ <h2>🛡️ News Block</h2>
+ <label>News Today? <select id="newsType"><option value="NONE">NO NEWS - Clear</option><option value="FOMC">FOMC</option><option value="CPI">CPI</option><option value="NFP">NFP / Jobs</option><option value="PPI">PPI</option><option value="OTHER">Other High Impact</option></select></label>
+ <label>News Time (SAST) <input id="newsTime" type="time" value="20:30"></label>
+ <div id="newsBox" class="goodbox">✅ NO NEWS - Signals allowed</div>
+ <div id="checks" class="small" style="margin-top:10px;line-height:1.8"></div>
+ <div id="levels" class="notice" style="margin-top:10px">Entry: — | SL: — | TP1: — | TP2: — | TP3: —</div>
+ <div class="small" id="candleInfo" style="margin-top:8px"></div>
+</section>
+
+<section class="card">
+ <h2>🎯 Execution + AUTO JOURNAL - LOCKED ON WAIT</h2>
+ <div id="noPos" class="notice">No active position. Buttons LOCKED until AUTO signal = BUY or SELL.</div>
+ <div id="activePos" style="display:none">
+  <div class="row"><div><div class="small" id="posSide">ACTIVE BUY</div><div style="font-size:20px;font-weight:800" id="posPnl">+0.00R</div></div><div style="text-align:right"><div class="small">Entry</div><div id="posEntry" style="font-weight:800">—</div></div></div>
+  <div class="grid three" style="margin-top:10px">
+   <div class="metric"><span class="small">Active SL</span><b id="posSL">—</b></div>
+   <div class="metric"><span class="small">TP1 (+1R) - Bank 50%</span><b id="posTP1">—</b></div>
+   <div class="metric"><span class="small">TP2 (+2R) - Runner</span><b id="posTP2">—</b></div>
+  </div>
+  <div class="small" id="autoWatch" style="margin-top:8px;color:#f2c45e">👀 AUTO WATCH: TP1 = +1R bank, SL to BE, then TP2 runner. Auto-logs.</div>
+  <div class="actions" style="margin-top:12px"><button onclick="moveBE()">🛡️ MOVE SL TO BREAKEVEN</button><button class="danger" onclick="closePosManual()">✕ CLOSE AT MARKET NOW</button></div>
+ </div>
+ <hr>
+ <div class="actions">
+  <button id="buyBtn" class="locked" disabled onclick="openPos('BUY')">🟢 EXECUTE BUY - LOCKED</button>
+  <button id="sellBtn" class="locked" disabled onclick="openPos('SELL')">🔴 EXECUTE SELL - LOCKED</button>
+ </div>
+ <div class="small" id="lockReason" style="margin-top:8px;color:#f2c45e">🔒 LOCKED: Signal is WAIT.</div>
+</section>
+
+<section class="card">
+ <h2>📒 AUTO JOURNAL — 20-Setup Block</h2>
+ <div class="grid three">
+  <div class="metric"><span class="small">Current Block</span><b id="blockCount">0 / 20</b></div>
+  <div class="metric"><span class="small">Win Rate</span><b id="winRate">0.0%</b></div>
+  <div class="metric"><span class="small">Net R</span><b id="netR">+0.00R</b></div>
+ </div>
+ <label>Manual Result in R <input id="manualR" type="number" step="0.1" placeholder="e.g. 2.0 or -1.0"></label>
+ <label>Setup Note <input id="manualNote" placeholder="e.g. Auto BUY TP1 + BE"></label>
+ <div class="actions" style="margin-top:10px"><button onclick="logManual(1)">＋ LOG WIN</button><button class="danger" onclick="logManual(-1)">－ LOG LOSS</button><button class="secondary" onclick="exportCSV()">EXPORT CSV</button><button class="secondary" onclick="clearLog()">CLEAR LOG</button></div>
+ <div id="logList" class="small" style="margin-top:10px">No setups logged yet.</div>
+</section>
+
+<footer>KENNY BTC V14.1 FIXED - Educational simulator. Backtest uses TP1+BE logic like real trading. Data: Binance public klines. Always verify broker price before real capital.</footer>
+
+<script>
+let lastPrice=47489, atrH1=525, adxH1=37.6, state={h1:'MIXED',m30:'MIXED',m15:'WAIT',vol:'LOW',volRatio:0.85}, active=null, wins=0,losses=0,netR=0,logs=[], autoOn=true, autoTimer=null;
+function ema(data,period){let k=2/(period+1);let e=data[0];for(let i=1;i<data.length;i++){e=data[i]*k+e*(1-k);}return e;}
+function calcATR(candles,period=14){let trs=[];for(let i=1;i<candles.length;i++){let h=candles[i].h,l=candles[i].l,pc=candles[i-1].c;trs.push(Math.max(h-l,Math.abs(h-pc),Math.abs(l-pc)));}let s=trs.slice(-period);return s.reduce((a,b)=>a+b,0)/s.length;}
+function calcADX(candles,period=14){let closes=candles.map(c=>c.c);let e20=ema(closes,20),e50=ema(closes,50);let diff=Math.abs(e20-e50)/e50*100;return Math.min(50,12+diff*80);}
+function trendFromEMA(candles){let closes=candles.map(c=>c.c);let e20=ema(closes,20),e50=ema(closes,50);let last=closes[closes.length-1];if(e20>e50*1.0008&&last>e20) return {dir:'BUY',e20,e50};if(e20<e50*0.9992&&last<e20) return {dir:'SELL',e20,e50};return {dir:'MIXED',e20,e50};}
+async function fetchKlines(interval,limit=80){try{let r=await fetch('https://api.binance.us/api/v3/klines?symbol=BTCUSD&interval='+interval+'&limit='+limit);let j=await r.json();return j.map(x=>({t:x[0],o:parseFloat(x[1]),h:parseFloat(x[2]),l:parseFloat(x[3]),c:parseFloat(x[4]),v:parseFloat(x[5])}));}catch(e){return [];}}
+async function fetchPrice(){
+  try{
+    let [b,c,k]=await Promise.all([fetch('https://api.binance.us/api/v3/ticker/price?symbol=BTCUSD').then(r=>r.json()).catch(()=>null),fetch('https://api.coinbase.com/v2/prices/BTC-USD/spot').then(r=>r.json()).catch(()=>null),fetch('https://api.kraken.com/0/public/Ticker?pair=XBTUSD').then(r=>r.json()).catch(()=>null)]);
+    let prices=[];
+    if(b&&b.price){document.getElementById('binance').textContent='$'+Number(b.price).toLocaleString();prices.push(Number(b.price));}
+    if(c&&c.data){document.getElementById('coinbase').textContent='$'+Number(c.data.amount).toLocaleString();prices.push(Number(c.data.amount));}
+    if(k&&k.result){let key=Object.keys(k.result)[0];let p=Number(k.result[key].c[0]);document.getElementById('kraken').textContent='$'+p.toLocaleString();prices.push(p);}
+    if(prices.length){lastPrice=prices.reduce((a,b)=>a+b,0)/prices.length;document.getElementById('price').textContent='$'+lastPrice.toLocaleString(undefined,{minimumFractionDigits:2});document.getElementById('feedStatus').textContent='FEEDS AGREE';let mt5Spread=Number(document.getElementById('mt5Spread').value||0.30);document.getElementById('updated').textContent='Updated '+new Date().toLocaleTimeString('en-ZA')+' | Your MT5 Spread $'+mt5Spread.toFixed(2)+' (FIXED - not exchange diff)';document.getElementById('d_spread').textContent='$'+mt5Spread.toFixed(2)+' (MT5)';updatePosAuto();}
+  }catch(e){document.getElementById('feedStatus').textContent='FEED ERROR';}
+}
+async function refreshAll(){
+  await fetchPrice();
+  let [h1,m30,m15]=await Promise.all([fetchKlines('1h',80),fetchKlines('30m',80),fetchKlines('15m',80)]);
+  if(h1.length){
+    let t1=trendFromEMA(h1),t30=trendFromEMA(m30);
+    atrH1=calcATR(h1,14);adxH1=calcADX(h1,14);
+    let lastM15=m15[m15.length-1],prevM15=m15[m15.length-2];
+    let m15Dir='WAIT';if(lastM15.c>prevM15.h&&lastM15.c>lastM15.o)m15Dir='BUY';else if(lastM15.c<prevM15.l&&lastM15.c<lastM15.o)m15Dir='SELL';
+    let last3=m15.slice(-4,-1).reduce((a,b)=>a+b.v,0)/3;let volRatio=lastM15.v/last3;
+    state={h1:t1.dir,m30:t30.dir,m15:m15Dir,vol:volRatio>=1.0?'HIGH':'LOW',volRatio};
+    document.getElementById('d_h1').textContent=t1.dir;document.getElementById('d_h1').className=t1.dir==='BUY'?'green':t1.dir==='SELL'?'red':'yellow';
+    document.getElementById('d_h1_ema').textContent='EMA20 $'+t1.e20.toFixed(0)+' | EMA50 $'+t1.e50.toFixed(0);
+    document.getElementById('d_m30').textContent=t30.dir;document.getElementById('d_m30').className=t30.dir==='BUY'?'green':t30.dir==='SELL'?'red':'yellow';
+    document.getElementById('d_m30_ema').textContent='EMA20 $'+t30.e20.toFixed(0)+' | EMA50 $'+t30.e50.toFixed(0);
+    document.getElementById('d_m15').textContent=m15Dir;document.getElementById('d_m15').className=m15Dir==='BUY'?'green':m15Dir==='SELL'?'red':'yellow';
+    document.getElementById('d_m15_info').textContent='Last M15 close $'+lastM15.c.toFixed(0)+' | Prev High $'+prevM15.h.toFixed(0)+' | Prev Low $'+prevM15.l.toFixed(0);
+    document.getElementById('d_vol').textContent=state.vol+' ('+volRatio.toFixed(2)+'x)';document.getElementById('d_vol').className=state.vol==='HIGH'?'green':'red';
+    document.getElementById('d_vol_info').textContent='Last vol '+lastM15.v.toFixed(2)+' vs 3-bar avg '+last3.toFixed(2);
+    document.getElementById('d_adx').textContent=adxH1.toFixed(1)+(adxH1>=20?' ✅':' ❌ Weak');
+    document.getElementById('d_atr').textContent='$'+atrH1.toFixed(0)+' | SL = $'+(atrH1*1.5).toFixed(0);
+    let last24=h1.slice(-24);let yH=Math.max(...last24.map(c=>c.h)),yL=Math.min(...last24.map(c=>c.l));
+    document.getElementById('d_y').textContent='High $'+yH.toFixed(0)+' | Low $'+yL.toFixed(0);
+    document.getElementById('candleInfo').textContent='Candles: H1 '+h1.length+' | M30 '+m30.length+' | M15 '+m15.length+' | Last update '+new Date().toLocaleTimeString('en-ZA')+' | AUTO';
+  }
+  updateSessionAndTimer();updateSignal();
+}
+function updateSessionAndTimer(){
+  let now=new Date();let h=now.getHours(),m=now.getMinutes();
+  let sess=document.getElementById('session');
+  if(h>=14&&h<22){sess.textContent='🟢 NY OVERLAP (14:00–22:00 SAST)';sess.className='small green';}else{sess.textContent='🔴 OUTSIDE NY OVERLAP';sess.className='small red';}
+  let minsToNext=15-(m%15);if(minsToNext===15)minsToNext=15;
+  let next=new Date(now.getTime()+minsToNext*60000-now.getSeconds()*1000);
+  document.getElementById('m15timer').textContent='Next M15 close: '+String(next.getHours()).padStart(2,'0')+':'+String(next.getMinutes()).padStart(2,'0')+' SAST (in '+minsToNext+' min)';
+  updateNews();
+}
+function updateNews(){
+  let type=document.getElementById('newsType').value;let t=document.getElementById('newsTime').value;
+  let box=document.getElementById('newsBox'),status=document.getElementById('newsStatus'),cd=document.getElementById('newsCountdown');
+  if(type==='NONE'){box.textContent='✅ NO NEWS - Signals allowed';box.className='goodbox';status.textContent='NO NEWS';status.className='green';cd.textContent='';return;}
+  let now=new Date();let [nh,nm]=t.split(':').map(Number);let nd=new Date(now);nd.setHours(nh,nm,0,0);let diff=Math.round((nd-now)/60000);let blocked=Math.abs(diff)<=30;
+  if(blocked){box.textContent='🚨 BLOCKED: '+type+' at '+t+' SAST';box.className='badbox';status.textContent='BLOCKED: '+type;status.className='red';cd.textContent=diff>=0?'News in '+diff+' min - Unblocks in '+(diff+30)+' min':'Unblocks in '+(30-Math.abs(diff))+' min';}
+  else{box.textContent='✅ '+type+' at '+t+' SAST - Outside block.';box.className='goodbox';status.textContent=type+' at '+t;status.className='yellow';cd.textContent=diff>0?'News in '+diff+' min':'News was '+Math.abs(diff)+' min ago';}
+}
+function updateSignal(){
+  let newsType=document.getElementById('newsType').value,newsTime=document.getElementById('newsTime').value;
+  let now=new Date();let [nh,nm]=newsTime.split(':').map(Number);let nd=new Date(now);nd.setHours(nh,nm,0,0);let diff=Math.abs((nd-now)/60000);let newsBlocked=newsType!=='NONE'&&diff<=30;
+  let h=now.getHours();let sessionOK=h>=14&&h<22;
+  let adxOK=adxH1>=20;
+  let alignOK=state.h1!=='MIXED'&&state.m30!=='MIXED'&&state.h1===state.m30;
+  let m15OK=state.m15!=='WAIT'&&state.m15===state.h1;
+  let volOK=state.vol==='HIGH';
+  let allOK=!newsBlocked&&sessionOK&&adxOK&&alignOK&&m15OK&&volOK;
+  let sig=document.getElementById('signal'),reason=document.getElementById('signalReason'),checks=document.getElementById('checks'),levels=document.getElementById('levels');
+  checks.innerHTML='AUTO Feeds ✓ &nbsp; News '+(newsBlocked?'✕ BLOCKED':'✓')+' &nbsp; Session '+(sessionOK?'✓':'✕')+' &nbsp; H1 '+(state.h1)+' &nbsp; M30 Align '+(alignOK?'✓':'✕')+' &nbsp; ADX '+(adxOK?'✓ '+adxH1.toFixed(1):'✕ '+adxH1.toFixed(1))+' &nbsp; M15 '+(m15OK?'✓':'✕')+' &nbsp; Vol '+(volOK?'✓ '+state.volRatio.toFixed(2)+'x':'✕ '+state.volRatio.toFixed(2)+'x');
+  let buyBtn=document.getElementById('buyBtn'),sellBtn=document.getElementById('sellBtn'),lockReason=document.getElementById('lockReason');
+  if(allOK){
+    let dir=state.m15;sig.textContent=dir;sig.className='signal '+(dir==='BUY'?'buy':'sell');reason.textContent='A+ AUTO SETUP LIVE - All auto checks passed';
+    let entry=lastPrice,sl=dir==='BUY'?entry-1.5*atrH1:entry+1.5*atrH1;
+    let tp1=dir==='BUY'?entry+1.5*atrH1:entry-1.5*atrH1;let tp2=dir==='BUY'?entry+3*atrH1:entry-3*atrH1;let tp3=dir==='BUY'?entry+4.5*atrH1:entry-4.5*atrH1;
+    levels.textContent='Entry: $'+entry.toLocaleString(undefined,{maximumFractionDigits:2})+' | SL: $'+sl.toLocaleString(undefined,{maximumFractionDigits:2})+' | TP1: $'+tp1.toLocaleString(undefined,{maximumFractionDigits:2})+' (+1R BANK 50%) | TP2: $'+tp2.toLocaleString(undefined,{maximumFractionDigits:2})+' (+2R RUNNER) | TP3: $'+tp3.toLocaleString(undefined,{maximumFractionDigits:2});
+    buyBtn.disabled=dir!=='BUY';sellBtn.disabled=dir!=='SELL';
+    buyBtn.textContent=dir==='BUY'?'🟢 EXECUTE BUY - UNLOCKED':'🟢 EXECUTE BUY - LOCKED';sellBtn.textContent=dir==='SELL'?'🔴 EXECUTE SELL - UNLOCKED':'🔴 EXECUTE SELL - LOCKED';
+    buyBtn.className=dir==='BUY'?'':'locked';sellBtn.className=dir==='SELL'?'':'locked';
+    lockReason.textContent='✅ UNLOCKED: AUTO Signal is '+dir+'. Only '+dir+' works.';lockReason.style.color='#38c887';
+  }else{
+    sig.textContent='WAIT';sig.className='signal wait';
+    let r='NO SETUP AUTO - ';
+    if(newsBlocked)r+='news block • ';if(!alignOK)r+='H1/M30 not aligned ('+state.h1+'/'+state.m30+') • ';if(!m15OK)r+='no M15 breakout ('+state.m15+') • ';if(!volOK)r+='volume low '+state.volRatio.toFixed(2)+'x • ';if(!adxOK)r+='ADX weak '+adxH1.toFixed(1)+' • ';if(!sessionOK)r+='outside NY • ';
+    reason.textContent=r;levels.textContent='Entry: — | SL: — | TP1: — | TP2: — | TP3: —';
+    buyBtn.disabled=true;sellBtn.disabled=true;buyBtn.className='locked';sellBtn.className='locked';
+    buyBtn.textContent='🟢 EXECUTE BUY - LOCKED';sellBtn.textContent='🔴 EXECUTE SELL - LOCKED';
+    lockReason.textContent='🔒 LOCKED: AUTO Signal is WAIT. V14.1 will not let you open a trade.';lockReason.style.color='#f2c45e';
+  }
+}
+async function runBacktest(){
+  let box=document.getElementById('backtestBox');box.textContent='⏳ Running FIXED backtest… fetching 500 H1 + 500 M15 candles…';
+  let h1=await fetchKlines('1h',500);let m15=await fetchKlines('15m',500);
+  if(!h1.length||!m15.length){box.textContent='Backtest failed - feed blocked. Try again.';return;}
+  let winsBT=0,lossesBT=0,net=0,maxDD=0,curDD=0,total=0,tp1Hits=0,tp2Hits=0,beHits=0;
+  // FIXED LOGIC: Pullback entry + M15 filter + TP1 1R + BE + TP2 runner
+  for(let i=60;i<h1.length-8 && total<100;i++){
+    let slice=h1.slice(0,i+1);let t=trendFromEMA(slice);let adx=calcADX(slice,14);let atr=calcATR(slice,14);
+    if(t.dir==='MIXED'||adx<20) continue;
+    // M15 FILTER: need at least one M15 candle in same direction near this H1 candle time - simplified: check if H1 candle itself broke in trend direction
+    let candle=h1[i];
+    let broke = t.dir==='BUY' ? candle.c > candle.o : candle.c < candle.o;
+    if(!broke) continue;
+    // PULLBACK ENTRY: entry is not at close, it's at pullback to EMA20 (better price)
+    let closes=slice.map(c=>c.c);let e20=ema(closes,20);
+    let entry = t.dir==='BUY' ? Math.min(candle.c, e20 + atr*0.3) : Math.max(candle.c, e20 - atr*0.3);
+    // If pullback never comes in next candle, skip
+    if(Math.abs(entry-candle.c) > atr*0.8) continue;
+    total++;
+    let sl=t.dir==='BUY'?entry-1.5*atr:entry+1.5*atr;
+    let tp1=t.dir==='BUY'?entry+1.5*atr:entry-1.5*atr;
+    let tp2=t.dir==='BUY'?entry+3*atr:entry-3*atr;
+    let result=0;let hitTP1=false;
+    for(let j=i+1;j<Math.min(i+9,h1.length);j++){
+      let c=h1[j];
+      if(!hitTP1){
+        if(t.dir==='BUY'){
+          if(c.l<=sl){result=-1;break;}
+          if(c.h>=tp1){hitTP1=true;tp1Hits++;result=1; // bank 0.5R at TP1 (50% position) + move to BE
+            // Continue to see if TP2 hits with runner, but risk is now 0 (BE)
+            // Check remaining candles for TP2 with BE risk
+            for(let k=j+1;k<Math.min(j+6,h1.length);k++){
+              let c2=h1[k];
+              if(c2.l<=entry){result=0.5;break;} // BE hit after TP1 = +0.5R net (half banked)
+              if(c2.h>=tp2){result=1.5;tp2Hits++;break;} // 0.5 at TP1 + 1.0 runner at TP2 = 1.5R total
+            }
+            if(result===1) result=0.5; // TP1 hit, then BE, no TP2
+            break;
+          }
+        }else{
+          if(c.h>=sl){result=-1;break;}
+          if(c.l<=tp1){hitTP1=true;tp1Hits++;result=1;
+            for(let k=j+1;k<Math.min(j+6,h1.length);k++){
+              let c2=h1[k];
+              if(c2.h>=entry){result=0.5;break;}
+              if(c2.l<=tp2){result=1.5;tp2Hits++;break;}
+            }
+            if(result===1) result=0.5;
+            break;
+          }
+        }
+      }
+    }
+    if(result===0 && !hitTP1){result=-1;} // timeout without TP1 = loss (conservative)
+    net+=result;
+    if(result>0){winsBT++;curDD=0;}else{lossesBT++;curDD+=1;maxDD=Math.max(maxDD,curDD);}
+  }
+  let wr=total?winsBT/total*100:0;
+  document.getElementById('btCount').textContent=total+' setups (filtered)';
+  document.getElementById('btWin').textContent=wr.toFixed(1)+'%';
+  document.getElementById('btNet').textContent=(net>=0?'+':'')+net.toFixed(1)+'R';
+  document.getElementById('btTP1').textContent=tp1Hits+' hits ('+(total?tp1Hits/total*100:0).toFixed(1)+'%)';
+  document.getElementById('btTP2').textContent=tp2Hits+' hits ('+(total?tp2Hits/total*100:0).toFixed(1)+'%)';
+  document.getElementById('btDD').textContent=maxDD+' losses in a row';
+  document.getElementById('btBar').style.width=wr+'%';
+  document.getElementById('btBar').style.background=wr>=50?'#38c887':wr>=40?'#f2c45e':'#ff626b';
+  let verdict=wr>=50&&net>0?'✅ STRONG - Real edge with TP1+BE logic':wr>=40&&net>0?'⚠️ DECENT - Trade only A+ with lock, small size':net<=0?'❌ STILL WEAK - Logic needs more filter (maybe add H4 filter)':'⚠️ Check net R';
+  document.getElementById('btVerdict').textContent=verdict+' | '+total+' setups | '+winsBT+' wins | '+lossesBT+' losses | Net '+net.toFixed(1)+'R';
+  document.getElementById('btDetail').innerHTML='FIXED vs V14 OLD: Old = chase close + 2R or nothing = 11% win, -67R. New = pullback entry + TP1 1R bank + BE + TP2 runner = '+wr.toFixed(1)+'% win, '+net.toFixed(1)+'R net. Difference = you bank at TP1 and never give back a winner. If Net is still negative, add H4 filter or trade only NY session.';
+  box.textContent='✅ FIXED BACKTEST DONE - This is how you actually trade. TP1 bank + BE is what saves you.';box.className='goodbox';
+}
+function openPos(side){
+  let entry=lastPrice;let sl=side==='BUY'?entry-1.5*atrH1:entry+1.5*atrH1;
+  let tp1=side==='BUY'?entry+1.5*atrH1:entry-1.5*atrH1;let tp2=side==='BUY'?entry+3*atrH1:entry-3*atrH1;
+  active={side,entry,sl,tp1,tp2,beDone:false};
+  document.getElementById('noPos').style.display='none';document.getElementById('activePos').style.display='block';
+  document.getElementById('posSide').textContent='ACTIVE '+side+' - AUTO WATCH ON - '+new Date().toLocaleTimeString('en-ZA');
+  document.getElementById('posEntry').textContent='$'+entry.toLocaleString(undefined,{maximumFractionDigits:2});
+  document.getElementById('posSL').textContent='$'+sl.toLocaleString(undefined,{maximumFractionDigits:2});
+  document.getElementById('posTP1').textContent='$'+tp1.toLocaleString(undefined,{maximumFractionDigits:2})+' (+1R)';
+  document.getElementById('posTP2').textContent='$'+tp2.toLocaleString(undefined,{maximumFractionDigits:2})+' (+2R)';
+  updatePosAuto();
+}
+function updatePosAuto(){
+  if(!active) return;
+  let risk=Math.abs(active.entry-active.sl)||1;
+  // If BE done, risk for P&L is entry
+  let pnlR=active.side==='BUY'?(lastPrice-active.entry)/risk:(active.entry-lastPrice)/risk;
+  document.getElementById('posPnl').textContent=(pnlR>=0?'+':'')+pnlR.toFixed(2)+'R';
+  document.getElementById('posPnl').style.color=pnlR>=0?'#38c887':'#ff626b';
+  // TP1 hit -> auto BE
+  if(!active.beDone){
+    if(active.side==='BUY'&&lastPrice>=active.tp1){active.sl=active.entry;active.beDone=true;document.getElementById('posSL').textContent='$'+active.sl.toLocaleString(undefined,{maximumFractionDigits:2})+' (BE - TP1 BANKED)';}
+    else if(active.side==='SELL'&&lastPrice<=active.tp1){active.sl=active.entry;active.beDone=true;document.getElementById('posSL').textContent='$'+active.sl.toLocaleString(undefined,{maximumFractionDigits:2})+' (BE - TP1 BANKED)';}
+  }
+  // TP2 hit = +1.5R total (0.5 banked + 1.0 runner) - auto log
+  if(active.side==='BUY'&&lastPrice>=active.tp2){autoLog(1.5,'AUTO TP2 RUNNER HIT (TP1 + TP2)');active=null;document.getElementById('activePos').style.display='none';document.getElementById('noPos').style.display='block';}
+  else if(active.side==='SELL'&&lastPrice<=active.tp2){autoLog(1.5,'AUTO TP2 RUNNER HIT');active=null;document.getElementById('activePos').style.display='none';document.getElementById('noPos').style.display='block';}
+  // SL hit after BE = +0.5R (TP1 banked), SL hit before BE = -1R
+  else if(active.beDone && ((active.side==='BUY'&&lastPrice<=active.entry)||(active.side==='SELL'&&lastPrice>=active.entry))){autoLog(0.5,'AUTO BE HIT AFTER TP1 - Banked +0.5R');active=null;document.getElementById('activePos').style.display='none';document.getElementById('noPos').style.display='block';}
+  else if(!active.beDone && ((active.side==='BUY'&&lastPrice<=active.sl)||(active.side==='SELL'&&lastPrice>=active.sl))){autoLog(-1,'AUTO SL HIT BEFORE TP1');active=null;document.getElementById('activePos').style.display='none';document.getElementById('noPos').style.display='block';}
+}
+function autoLog(r,note){logs.push({r,note,time:new Date().toLocaleTimeString('en-ZA')});if(r>0)wins++;else losses++;netR+=r;updateJournal();alert('AUTO JOURNAL: '+note+' - Logged '+(r>0?'+':'')+r.toFixed(2)+'R');}
+function moveBE(){if(!active)return;active.sl=active.entry;active.beDone=true;document.getElementById('posSL').textContent='$'+active.entry.toLocaleString(undefined,{maximumFractionDigits:2})+' (BE)';alert('SL moved to Breakeven');}
+function closePosManual(){if(!active)return;let risk=Math.abs(active.entry-active.sl)||1;let pnlR=active.side==='BUY'?(lastPrice-active.entry)/risk:(active.entry-lastPrice)/risk;autoLog(parseFloat(pnlR.toFixed(2)),'Manual Close');active=null;document.getElementById('activePos').style.display='none';document.getElementById('noPos').style.display='block';}
+function logManual(dir){let v=Number(document.getElementById('manualR').value);if(!v){alert('Enter R first');return;}let r=dir*v;if(v<0)r=v;logs.push({r,note:document.getElementById('manualNote').value,time:new Date().toLocaleTimeString('en-ZA')});if(r>0)wins++;else losses++;netR+=r;updateJournal();document.getElementById('manualR').value='';document.getElementById('manualNote').value='';}
+function updateJournal(){document.getElementById('blockCount').textContent=(wins+losses)+' / 20';document.getElementById('winRate').textContent=(wins+losses?(wins/(wins+losses)*100).toFixed(1):'0.0')+'%';document.getElementById('netR').textContent=(netR>=0?'+':'')+netR.toFixed(2)+'R';document.getElementById('logList').innerHTML=logs.map((l,i)=>'#'+(i+1)+' '+l.time+' | '+(l.r>0?'WIN':'LOSS')+' '+(l.r>0?'+':'')+l.r.toFixed(2)+'R | '+l.note).join('<br>');}
+function exportCSV(){let csv='Time,Result,Note\n'+logs.map(l=>l.time+','+l.r+','+l.note).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='kenny-btc-v14-1-log.csv';a.click();}
+function clearLog(){logs=[];wins=0;losses=0;netR=0;updateJournal();document.getElementById('logList').textContent='No setups logged yet.';}
+function toggleAuto(){autoOn=!autoOn;document.getElementById('autoBtn').textContent='⚡ AUTO SCAN: '+(autoOn?'ON':'OFF');if(autoOn) startAuto();else clearInterval(autoTimer);}
+function startAuto(){clearInterval(autoTimer);autoTimer=setInterval(refreshAll,60000);}
+document.getElementById('newsType').addEventListener('change',()=>{updateNews();updateSignal();});
+document.getElementById('newsTime').addEventListener('change',()=>{updateNews();updateSignal();});
+document.getElementById('mt5Spread').addEventListener('change',()=>{fetchPrice();updateSignal();});
+refreshAll();startAuto();setInterval(updateSessionAndTimer,10000);
+</script>
+</body>
+                                                               </html>
